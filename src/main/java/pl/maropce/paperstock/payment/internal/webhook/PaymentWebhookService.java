@@ -49,22 +49,31 @@ class PaymentWebhookService {
 
         log.info("Stripe event received: id={}, type={}", event.getId(), event.getType());
 
-        Session session = extractSession(event);
-        depositIdOf(session).ifPresent(depositId -> {
-            switch (event.getType()) {
-                case CHECKOUT_SESSION_COMPLETED,
-                     CHECKOUT_SESSION_ASYNC_PAYMENT_SUCCEEDED -> depositService.handlePaid(depositId, session);
 
-                case CHECKOUT_SESSION_ASYNC_PAYMENT_FAILED -> depositService.handleAsyncPaymentFailed(depositId);
+        switch (event.getType()) {
+            case CHECKOUT_SESSION_COMPLETED,
+                 CHECKOUT_SESSION_ASYNC_PAYMENT_SUCCEEDED -> {
 
-                case CHECKOUT_SESSION_EXPIRED -> depositService.handleExpired(depositId);
-
-                default -> log.debug("Unhandled event: {}", event.getType());
+                Session session = extractSession(event);
+                depositIdOf(session).ifPresent(
+                        depositId -> depositService.handlePaid(depositId, session)
+                );
             }
-        });
 
+            case CHECKOUT_SESSION_ASYNC_PAYMENT_FAILED -> {
+                Session session = extractSession(event);
+                depositIdOf(session).ifPresent(depositService::handleAsyncPaymentFailed);
+            }
 
+            case CHECKOUT_SESSION_EXPIRED -> {
+                Session session = extractSession(event);
+                depositIdOf(session).ifPresent(depositService::handleExpired);
+            }
+
+            default -> log.debug("Unhandled event: {}", event.getType());
+        }
     }
+
 
     /**
      * Extracts a {@link Session} from the given Stripe event.

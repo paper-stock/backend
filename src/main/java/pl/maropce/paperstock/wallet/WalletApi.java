@@ -13,12 +13,28 @@ public class WalletApi {
 
     private final WalletService walletService;
 
-    public void deposit(UUID appUserId, BigDecimal amount) {
-        walletService.deposit(appUserId, amount);
+    public void creditDeposit(UUID appUserId, BigDecimal amount, UUID depositId) {
+        walletService.creditDeposit(appUserId, amount, depositId);;
     }
 
-    public void withdraw(UUID appUserId, BigDecimal amount) {
-        walletService.withdraw(appUserId, amount);
+    public void creditSaleProceeds(UUID appUserId, BigDecimal amount, UUID orderId) {
+        walletService.creditSaleProceeds(appUserId, amount, orderId);
+    }
+
+    public void withdraw(UUID appUserId, BigDecimal amount, UUID referenceId) {
+        walletService.withdraw(appUserId, amount, referenceId);
+    }
+
+    public void reserveFunds(UUID appUserId, BigDecimal amount, UUID orderId) {
+        walletService.reserveFunds(appUserId, amount, orderId);
+    }
+
+    public void releaseReservedFunds(UUID appUserId, BigDecimal amount, UUID orderId) {
+        walletService.releaseReservedFunds(appUserId, amount, orderId);
+    }
+
+    public void deductReservedFunds(UUID appUserId, BigDecimal amount, UUID orderId) {
+        walletService.deductReservedFunds(appUserId, amount, orderId);
     }
 
     public BigDecimal getWalletBalance(UUID appUserId) {

@@ -14,7 +14,7 @@ class WalletEventListener {
 
     @ApplicationModuleListener
     void on(FundsDepositedEvent event) {
-        walletService.deposit(event.appUserId(), event.amount());
+        walletService.creditDeposit(event.appUserId(), event.amount(), event.depositId());
     }
 
     @ApplicationModuleListener

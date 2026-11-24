@@ -39,14 +39,6 @@ public class OrderService {
 
         orderValidator.validateOrder(appUserId, request, stockDTO);
 
-        if (request.orderSide() == OrderSide.BUY) {
-            walletApi.withdraw(appUserId, request.funds());
-        }
-
-        if (request.orderSide() == OrderSide.SELL) {
-            positionApi.reserveShares(appUserId, stockDTO.id(), request.shares());
-        }
-
         Order order = Order.builder()
                 .appUserId(appUserId)
                 .orderSide(request.orderSide())
@@ -60,12 +52,23 @@ public class OrderService {
                 .stopPrice(request.stopPrice())
                 .build();
 
-        return orderMapper.toDTO(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+
+        if (request.orderSide() == OrderSide.BUY) {
+            walletApi.reserveFunds(appUserId, request.funds(), savedOrder.getId());
+        }
+
+        if (request.orderSide() == OrderSide.SELL) {
+            positionApi.reserveShares(appUserId, stockDTO.id(), request.shares());
+        }
+
+
+        return orderMapper.toDTO(savedOrder);
     }
 
     @Transactional
     public OrderDTO cancelOrder(UUID appUserId, CancelOrderRequest cancelOrderRequest) {
-        Order order = orderRepository.findById(cancelOrderRequest.orderId())
+        Order order = orderRepository.findWithLockById(cancelOrderRequest.orderId())
                 .orElseThrow(() -> new OrderNotFoundException(cancelOrderRequest.orderId()));
 
         if (!order.getAppUserId().equals(appUserId)) {
@@ -81,7 +84,7 @@ public class OrderService {
 
         // Refund funds or release shares
         if (order.getOrderSide() == OrderSide.BUY && order.getReservedFunds() != null) {
-            walletApi.deposit(appUserId, order.getReservedFunds());
+            walletApi.releaseReservedFunds(appUserId, order.getReservedFunds(), order.getId());
         } else if (order.getOrderSide() == OrderSide.SELL && order.getReservedShares() != null) {
             positionApi.releaseReservedShares(appUserId, order.getStockId(), order.getReservedShares());
         }

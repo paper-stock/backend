@@ -8,6 +8,7 @@ import pl.maropce.paperstock.marketData.MarketQuote;
 import pl.maropce.paperstock.order.internal.Order;
 import pl.maropce.paperstock.order.internal.OrderRepository;
 import pl.maropce.paperstock.order.internal.OrderStatus;
+import pl.maropce.paperstock.order.internal.exception.OrderNotFoundException;
 import pl.maropce.paperstock.position.AddNewPositionRequest;
 import pl.maropce.paperstock.position.PositionApi;
 import pl.maropce.paperstock.wallet.WalletApi;
@@ -15,6 +16,7 @@ import pl.maropce.paperstock.wallet.WalletApi;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +31,14 @@ public class OrderExecutionService {
     private final PositionApi positionApi;
 
     @Transactional
-    public void tryExecuteOrder(Order order, List<MarketQuote> marketQuotes) {
+    public void tryExecuteOrder(UUID orderId, List<MarketQuote> marketQuotes) {
+
+        Order order = orderRepository.findWithLockById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+
+        if (order.getOrderStatus() != OrderStatus.PENDING) {
+            return;
+        }
 
         for (MarketQuote quote : marketQuotes) {
             if (isQuoteEligibleForExecution(order, quote)) {
@@ -85,7 +94,7 @@ public class OrderExecutionService {
         order.setTriggeredAt(quote.timestamp());
 
         // Add the revenue to the user's portfolio
-        walletApi.deposit(order.getAppUserId(), revenue);
+        walletApi.creditSaleProceeds(order.getAppUserId(), revenue, order.getId());
         positionApi.takeFromReservedShares(order.getAppUserId(), order.getStockId(), sharesToSell);
 
         log.debug("Sold position for order {}: user={}, stock={}, quantity={}, revenue={}", order.getId(), order.getAppUserId(), order.getStockSymbol(), sharesToSell, revenue);
@@ -108,11 +117,12 @@ public class OrderExecutionService {
             throw new IllegalStateException("Calculated cost exceeds blocked funds for order " + order.getId());
         }
 
+        walletApi.deductReservedFunds(order.getAppUserId(), cost, order.getId());
         BigDecimal refund = blocked.subtract(cost);
 
         // If there is any refund, add it back to the user's funds
         if (refund.signum() > 0) {
-            walletApi.deposit(order.getAppUserId(), refund);
+            walletApi.releaseReservedFunds(order.getAppUserId(), refund, order.getId());
         }
 
         log.debug("Adding new position for order {}: user={}, stock={}, quantity={}", order.getId(), order.getAppUserId(), order.getStockSymbol(), shares);
