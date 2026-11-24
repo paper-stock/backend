@@ -8,7 +8,5 @@ import java.util.UUID;
 @Repository
 public interface WalletTransactionRepository extends JpaRepository<WalletTransaction, UUID> {
 
-    boolean existsByReferenceId(UUID referenceId);
-
     boolean existsByTypeAndReferenceId(TransactionType type, UUID referenceId);
 }
