@@ -1,16 +1,14 @@
 package pl.maropce.paperstock.wallet.internal.transaction;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@Getter
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"type", "referenceId"}))
 @Builder(access = lombok.AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

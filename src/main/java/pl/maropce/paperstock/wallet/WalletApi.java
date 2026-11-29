@@ -30,6 +30,6 @@ public class WalletApi {
     }
 
     public BigDecimal getWalletBalance(UUID appUserId) {
-        return walletService.getWallet(appUserId).balance();
+        return walletService.getWalletBalance(appUserId).balance();
     }
 }

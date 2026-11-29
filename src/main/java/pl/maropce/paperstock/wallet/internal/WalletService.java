@@ -4,7 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pl.maropce.paperstock.wallet.internal.dto.WalletDTO;
+import pl.maropce.paperstock.wallet.internal.dto.WalletBalanceDTO;
+import pl.maropce.paperstock.wallet.internal.dto.WalletHistoryDTO;
 import pl.maropce.paperstock.wallet.internal.dto.WalletMapper;
 import pl.maropce.paperstock.wallet.internal.exception.WalletNotFoundException;
 import pl.maropce.paperstock.wallet.internal.transaction.TransactionType;
@@ -13,6 +14,7 @@ import pl.maropce.paperstock.wallet.internal.transaction.WalletTransactionReposi
 
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -40,11 +42,11 @@ public class WalletService {
     }
 
     @Transactional(readOnly = true)
-    public WalletDTO getWallet(UUID appUserId) {
+    public WalletBalanceDTO getWalletBalance(UUID appUserId) {
         Wallet wallet = walletRepository.findByAppUserId(appUserId)
                 .orElseThrow(() -> new WalletNotFoundException(appUserId));
 
-        return walletMapper.toDTO(wallet);
+        return walletMapper.toWalletBalanceDTO(wallet);
     }
 
     @Transactional
@@ -59,7 +61,7 @@ public class WalletService {
 
     @Transactional
     public void withdraw(UUID appUserId, BigDecimal amount, UUID referenceId) {
-       apply(appUserId, TransactionType.WITHDRAWAL, amount, referenceId, Wallet::withdraw);
+        apply(appUserId, TransactionType.WITHDRAWAL, amount, referenceId, Wallet::withdraw);
     }
 
     @Transactional
@@ -69,7 +71,7 @@ public class WalletService {
 
     @Transactional
     public void releaseReservedFunds(UUID appUserId, BigDecimal amount, UUID referenceId) {
-       apply(appUserId, TransactionType.ORDER_RELEASE_RESERVED, amount, referenceId, Wallet::releaseReserved);
+        apply(appUserId, TransactionType.ORDER_RELEASE_RESERVED, amount, referenceId, Wallet::releaseReserved);
     }
 
     @Transactional
@@ -84,7 +86,7 @@ public class WalletService {
                        BiConsumer<Wallet, BigDecimal> change) {
 
         Wallet wallet = walletRepository.findWithLockByAppUserId(appUserId)
-                .orElseThrow (() -> new WalletNotFoundException(appUserId));
+                .orElseThrow(() -> new WalletNotFoundException(appUserId));
 
         if (walletTransactionRepository.existsByTypeAndReferenceId(type, referenceId)) {
             log.warn("Wallet operation already applied, skipping: type={}, referenceId={}", type, referenceId);
@@ -99,5 +101,19 @@ public class WalletService {
 
         log.info("Wallet operation applied: type={}, userId={}, amount={}, referenceId={}",
                 type, appUserId, amount, referenceId);
+
+
+    }
+
+    public List<WalletHistoryDTO> getWalletHistory(UUID appUserId) {
+        Wallet wallet = walletRepository.findByAppUserId(appUserId)
+                .orElseThrow(() -> new WalletNotFoundException(appUserId));
+
+        List<WalletTransaction> depositAndWithdrawals = walletTransactionRepository.findDepositAndWithdrawals(wallet.getId());
+
+        return depositAndWithdrawals.stream()
+                .map(walletMapper::toWalletHistoryDTO)
+                .toList();
+
     }
 }
