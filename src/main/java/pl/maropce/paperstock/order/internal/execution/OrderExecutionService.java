@@ -83,14 +83,17 @@ public class OrderExecutionService {
     }
 
     private void fillSellOrder(Order order, MarketQuote quote) {
-        BigDecimal bid = quote.bidPrice();
+        BigDecimal bidPrice = quote.bidPrice();
         BigDecimal sharesToSell = order.getReservedShares();
 
         // Calculate the total revenue from selling the shares
-        BigDecimal revenue = sharesToSell.multiply(bid).setScale(FUNDS_SCALE, RoundingMode.DOWN);
+        BigDecimal revenue = sharesToSell.multiply(bidPrice).setScale(FUNDS_SCALE, RoundingMode.DOWN);
 
         // Update the order status and blocked funds
         order.setOrderStatus(OrderStatus.FILLED);
+        order.setFilledPrice(bidPrice);
+        order.setFilledAmount(revenue);
+        order.setFilledShares(sharesToSell);
         order.setTriggeredAt(quote.timestamp());
 
         // Add the revenue to the user's portfolio
@@ -103,14 +106,14 @@ public class OrderExecutionService {
     }
 
     private void fillBuyOrder(Order order, MarketQuote quote) {
-        BigDecimal ask = quote.askPrice();
+        BigDecimal askPrice = quote.askPrice();
         BigDecimal blocked = order.getReservedFunds();
 
         // Calculate the number of shares that can be bought with the blocked funds
-        BigDecimal shares = blocked.divide(ask, SHARE_SCALE, RoundingMode.DOWN);
+        BigDecimal shares = blocked.divide(askPrice, SHARE_SCALE, RoundingMode.DOWN);
 
         // Calculate the total cost of buying the shares
-        BigDecimal cost = shares.multiply(ask).setScale(FUNDS_SCALE, RoundingMode.CEILING);
+        BigDecimal cost = shares.multiply(askPrice).setScale(FUNDS_SCALE, RoundingMode.CEILING);
 
         // Ensure that the cost does not exceed the blocked funds
         if (cost.compareTo(blocked) > 0) {
@@ -130,10 +133,12 @@ public class OrderExecutionService {
         positionApi.addPosition(new AddNewPositionRequest(order.getAppUserId(), order.getStockId(), order.getStockSymbol(), shares));
 
         order.setOrderStatus(OrderStatus.FILLED);
+        order.setFilledShares(shares);
+        order.setFilledPrice(askPrice);
+        order.setFilledAmount(cost.subtract(refund));
         order.setRefundedFunds(refund);
         order.setTriggeredAt(quote.timestamp());
 
         orderRepository.save(order);
-
     }
 }
