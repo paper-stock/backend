@@ -57,10 +57,16 @@ public class OrderExecutionEngine {
 
         Map<String, List<MarketQuote>> quotes = marketDataApi.getQuotes(symbols, start, end);
 
+        if (quotes.isEmpty()) {
+            log.debug("No market quotes found for symbols: {}", symbols);
+            lastWindowEnd = end;
+            return;
+        }
+
         for (Order order : pendingOrders) {
             List<MarketQuote> marketQuotes = quotes.getOrDefault(order.getStockSymbol(), List.of());
             try {
-                orderExecutionService.tryExecuteOrder(order, marketQuotes);
+                orderExecutionService.tryExecuteOrder(order.getId(), marketQuotes);
             } catch (Exception e) {
                 log.error("Error executing order {}", order.getId(), e);
             }

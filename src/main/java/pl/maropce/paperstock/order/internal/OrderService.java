@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pl.maropce.paperstock.appUser.AppUserApi;
 import pl.maropce.paperstock.order.internal.dto.CancelOrderRequest;
 import pl.maropce.paperstock.order.internal.dto.OrderDTO;
 import pl.maropce.paperstock.order.internal.dto.OrderMapper;
@@ -14,6 +13,7 @@ import pl.maropce.paperstock.order.internal.exception.OrderNotFoundException;
 import pl.maropce.paperstock.position.PositionApi;
 import pl.maropce.paperstock.stock.StockApi;
 import pl.maropce.paperstock.stock.StockDTO;
+import pl.maropce.paperstock.wallet.WalletApi;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,7 +27,7 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final StockApi stockApi;
     private final OrderValidator orderValidator;
-    private final AppUserApi appUserApi;
+    private final WalletApi walletApi;
     private final PositionApi positionApi;
 
     @Transactional
@@ -38,14 +38,6 @@ public class OrderService {
         log.info("Placing order for user {}: {}", appUserId, request);
 
         orderValidator.validateOrder(appUserId, request, stockDTO);
-
-        if (request.orderSide() == OrderSide.BUY) {
-            appUserApi.payFunds(appUserId, request.funds());
-        }
-
-        if (request.orderSide() == OrderSide.SELL) {
-            positionApi.reserveShares(appUserId, stockDTO.id(), request.shares());
-        }
 
         Order order = Order.builder()
                 .appUserId(appUserId)
@@ -60,12 +52,23 @@ public class OrderService {
                 .stopPrice(request.stopPrice())
                 .build();
 
-        return orderMapper.toDTO(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+
+        if (request.orderSide() == OrderSide.BUY) {
+            walletApi.reserveFunds(appUserId, request.funds(), savedOrder.getId());
+        }
+
+        if (request.orderSide() == OrderSide.SELL) {
+            positionApi.reserveShares(appUserId, stockDTO.id(), request.shares());
+        }
+
+
+        return orderMapper.toDTO(savedOrder);
     }
 
     @Transactional
     public OrderDTO cancelOrder(UUID appUserId, CancelOrderRequest cancelOrderRequest) {
-        Order order = orderRepository.findById(cancelOrderRequest.orderId())
+        Order order = orderRepository.findWithLockById(cancelOrderRequest.orderId())
                 .orElseThrow(() -> new OrderNotFoundException(cancelOrderRequest.orderId()));
 
         if (!order.getAppUserId().equals(appUserId)) {
@@ -81,7 +84,7 @@ public class OrderService {
 
         // Refund funds or release shares
         if (order.getOrderSide() == OrderSide.BUY && order.getReservedFunds() != null) {
-            appUserApi.addFunds(appUserId, order.getReservedFunds());
+            walletApi.releaseReservedFunds(appUserId, order.getReservedFunds(), order.getId());
         } else if (order.getOrderSide() == OrderSide.SELL && order.getReservedShares() != null) {
             positionApi.releaseReservedShares(appUserId, order.getStockId(), order.getReservedShares());
         }

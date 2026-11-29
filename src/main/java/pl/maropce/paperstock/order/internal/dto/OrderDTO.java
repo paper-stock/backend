@@ -21,6 +21,9 @@ public record OrderDTO(
 
         BigDecimal reservedFunds,
         BigDecimal refundedFunds,
+        BigDecimal filledShares,
+        BigDecimal filledPrice,
+        BigDecimal filledAmount,
 
         BigDecimal reservedShares,
 

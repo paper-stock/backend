@@ -6,6 +6,6 @@ import pl.maropce.paperstock.order.internal.OrderStatus;
 
 public class OrderCannotBeCancelledException extends BaseException {
     public OrderCannotBeCancelledException(OrderStatus orderStatus) {
-        super(HttpStatus.UNPROCESSABLE_CONTENT, "Order cannot be cancelled with status: " + orderStatus);
+        super(HttpStatus.CONFLICT, "Order cannot be cancelled with status: " + orderStatus);
     }
 }

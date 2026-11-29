@@ -49,6 +49,15 @@ public class Order {
     private BigDecimal refundedFunds; //BUY
 
     @Column(precision = 19, scale = 9)
+    private BigDecimal filledShares; //BUY / SELL
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal filledPrice; //BUY / SELL
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal filledAmount; //BUY / SELL
+
+    @Column(precision = 19, scale = 9)
     private BigDecimal reservedShares; //SELL
 
     @Column(precision = 19, scale = 2)
