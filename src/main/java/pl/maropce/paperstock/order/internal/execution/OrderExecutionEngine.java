@@ -12,7 +12,6 @@ import pl.maropce.paperstock.order.internal.OrderRepository;
 import pl.maropce.paperstock.order.internal.OrderStatus;
 import pl.maropce.paperstock.util.MarketClock;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -58,15 +57,14 @@ public class OrderExecutionEngine {
 
         Map<String, List<MarketQuote>> quotes = marketDataApi.getQuotes(symbols, start, end);
 
-//        if (quotes.isEmpty()) {
-//            log.debug("No market quotes found for symbols: {}", symbols);
-//            lastWindowEnd = end;
-//            return;
-//        }
+        if (quotes.isEmpty()) {
+            log.debug("No market quotes found for symbols: {}", symbols);
+            lastWindowEnd = end;
+            return;
+        }
 
         for (Order order : pendingOrders) {
-            MarketQuote marketQuote = new MarketQuote(BigDecimal.valueOf(100), 1, BigDecimal.valueOf(100), 1, Instant.now().minus(1, ChronoUnit.MINUTES));
-            List<MarketQuote> marketQuotes = quotes.getOrDefault(order.getStockSymbol(), List.of(marketQuote));
+            List<MarketQuote> marketQuotes = quotes.getOrDefault(order.getStockSymbol(), List.of());
             try {
                 orderExecutionService.tryExecuteOrder(order.getId(), marketQuotes);
             } catch (Exception e) {
