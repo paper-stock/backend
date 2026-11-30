@@ -34,11 +34,11 @@ public class WalletService {
             return;
         }
 
-        log.debug("Creating wallet for userId={}", appUserId);
-
         Wallet wallet = Wallet.create(appUserId);
 
         walletRepository.save(wallet);
+
+        log.debug("Created wallet for userId={}", appUserId);
     }
 
     @Transactional(readOnly = true)
