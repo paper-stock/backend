@@ -65,6 +65,9 @@ stock:
     cron: 0 0 3 * * * # Every day at 3 AM
     timezone: UTC
 
+watchlist:
+  max-size: 50
+
 refresh-token:
   cleanup:
     cron: 0 0 3 * * * # Every day at 3 AM

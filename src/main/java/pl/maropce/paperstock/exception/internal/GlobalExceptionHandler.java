@@ -1,6 +1,8 @@
 package pl.maropce.paperstock.exception.internal;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -72,7 +74,9 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidationException(MethodArgumentNotValidException ex) {
+    public ProblemDetail handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+
+        log.debug("Validation failed: {}", ex.getMessage());
 
         ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
 
@@ -90,6 +94,29 @@ class GlobalExceptionHandler {
                         )
                 ));
 
+        problemDetail.setProperty("errors", errors);
+
+        return problemDetail;
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ProblemDetail handleConstraintViolation(ConstraintViolationException ex) {
+        log.debug("Constraint violation: {}", ex.getMessage());
+
+
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+
+        problemDetail.setTitle("Validation failed");
+        problemDetail.setDetail("Request contains invalid fields");
+
+        Map<String, List<String>> errors = ex.getConstraintViolations().stream()
+                .collect(Collectors.groupingBy(
+                        violation -> violation.getPropertyPath().toString(),
+                        Collectors.mapping(
+                                ConstraintViolation::getMessage,
+                                Collectors.toList()
+                        )
+                ));
         problemDetail.setProperty("errors", errors);
 
         return problemDetail;
@@ -121,6 +148,8 @@ class GlobalExceptionHandler {
     public ProblemDetail handleMethodArgumentTypeMismatch(
             MethodArgumentTypeMismatchException ex
     ) {
+        log.debug("Method argument type mismatch: {} for parameter {}", ex.getValue(), ex.getName());
+
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
 
         problem.setTitle("Invalid request parameter");
