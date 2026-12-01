@@ -2,6 +2,7 @@ package pl.maropce.paperstock.stock.internal;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.maropce.paperstock.candle.CandleApi;
@@ -42,18 +43,18 @@ public class StockService {
             return List.of();
         }
 
-        String normalizedQuery = query.trim().toLowerCase();
+        String trimmedQuery = query.trim().toLowerCase();
 
         List<Stock> stocks = stockRepository
                 .searchActiveStocks(
-                        normalizedQuery, normalizedQuery, normalizedQuery
+                        trimmedQuery, trimmedQuery, trimmedQuery
                 );
 
-        log.debug("Found {} stocks for query '{}'", stocks.size(), normalizedQuery);
+        log.debug("Found {} stocks for query '{}'", stocks.size(),  StringUtils.normalizeSpace(trimmedQuery));
 
         return stocks
                 .stream()
-                .sorted(Comparator.comparingInt(stock -> score((Stock) stock, normalizedQuery))
+                .sorted(Comparator.comparingInt(stock -> score((Stock) stock, trimmedQuery))
                         .reversed())
                 .limit(100)
                 .map(stockMapper::toDTO)
