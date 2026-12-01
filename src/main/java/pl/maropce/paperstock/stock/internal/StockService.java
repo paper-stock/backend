@@ -43,18 +43,18 @@ public class StockService {
             return List.of();
         }
 
-        String trimmedQuery = query.trim().toLowerCase();
+        String normalizedQuery = StringUtils.normalizeSpace(query.toLowerCase());
 
         List<Stock> stocks = stockRepository
                 .searchActiveStocks(
-                        trimmedQuery, trimmedQuery, trimmedQuery
+                        normalizedQuery, normalizedQuery, normalizedQuery
                 );
 
-        log.debug("Found {} stocks for query '{}'", stocks.size(),  StringUtils.normalizeSpace(trimmedQuery));
+        log.debug("Found {} stocks for query '{}'", stocks.size(),  normalizedQuery);
 
         return stocks
                 .stream()
-                .sorted(Comparator.comparingInt(stock -> score((Stock) stock, trimmedQuery))
+                .sorted(Comparator.comparingInt(stock -> score((Stock) stock, normalizedQuery))
                         .reversed())
                 .limit(100)
                 .map(stockMapper::toDTO)
