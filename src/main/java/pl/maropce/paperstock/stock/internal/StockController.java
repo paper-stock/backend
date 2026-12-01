@@ -23,10 +23,9 @@ class StockController {
 
     @GetMapping("/search")
     public ResponseEntity<List<StockDTO>> search(
-            @RequestParam String q,
-            @RequestParam(defaultValue = "64") int logoSize
+            @RequestParam String q
     ) {
-        return ResponseEntity.ok(stockService.search(q, logoSize));
+        return ResponseEntity.ok(stockService.search(q));
     }
 
     @GetMapping("/price-history")
@@ -45,17 +44,15 @@ class StockController {
 
     @GetMapping("/most-actives")
     public ResponseEntity<List<StockMostActiveDTO>> getMostActiveStocks(
-            @RequestParam(defaultValue = "10") int top,
-            @RequestParam(defaultValue = "64") int logoSize
+            @RequestParam(defaultValue = "10") int top
     ) {
-        return ResponseEntity.ok(stockService.getMostActiveStocks(top, logoSize));
+        return ResponseEntity.ok(stockService.getMostActiveStocks(top));
     }
 
     @GetMapping("/top-movers")
     public ResponseEntity<MarketMoversDTO> getTopMovers(
-            @RequestParam(defaultValue = "10") int top,
-            @RequestParam(defaultValue = "64") int logoSize
+            @RequestParam(defaultValue = "10") int top
     ) {
-        return ResponseEntity.ok(stockService.getTopMovers(top, logoSize));
+        return ResponseEntity.ok(stockService.getTopMovers(top));
     }
 }

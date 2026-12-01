@@ -1,21 +1,18 @@
-package pl.maropce.paperstock.logodev.internal;
+package pl.maropce.paperstock.assetLogo.internal;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import pl.maropce.paperstock.logodev.LogoService;
 
 import java.net.URI;
 
 @RestController
 @RequestMapping("/api/logos")
-public class LogoController {
+@RequiredArgsConstructor
+class LogoController {
 
     private final LogoService logoService;
-
-    public LogoController(LogoService logoService) {
-        this.logoService = logoService;
-    }
 
     @GetMapping("/{symbol}")
     public ResponseEntity<Void> getLogo(

@@ -1,9 +1,9 @@
-package pl.maropce.paperstock.logodev.internal;
+package pl.maropce.paperstock.assetLogo.internal;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "logo.dev")
-public record LogoDevProperties(
+record LogoDevProperties(
         String publishableKey,
         String host
 ) {
