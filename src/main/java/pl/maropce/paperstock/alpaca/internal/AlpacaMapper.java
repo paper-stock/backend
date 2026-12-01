@@ -21,6 +21,7 @@ public interface AlpacaMapper {
     @Mapping(source = "alpacaLatestQuoteResponse.t", target = "timestamp")
     MarketLatestQuote toMarketLatestQuote(AlpacaLatestQuoteResponse alpacaLatestQuoteResponse);
 
+    @Mapping(target = "latestTrade.symbol", source = "symbol")
     MarketStockSnapshot toMarketStockSnapshot(String symbol, AlpacaStockSnapshotResponse alpacaStockSnapshotResponse);
 
     @Mapping(source = "assetClass", target = "stockClass")
