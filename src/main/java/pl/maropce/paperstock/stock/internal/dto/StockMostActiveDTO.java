@@ -9,7 +9,6 @@ public record StockMostActiveDTO(
         String symbol,
         String name,
         BigDecimal price,
-        BigDecimal percentageChange,
-        String logoUrl
+        BigDecimal percentageChange
 ) {
 }

@@ -10,8 +10,6 @@ public record StockMoverDTO(
         String name,
         BigDecimal price,
         BigDecimal percentChange,
-        BigDecimal change,
-        String logoUrl
-
+        BigDecimal change
 ) {
 }

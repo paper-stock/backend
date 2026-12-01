@@ -12,12 +12,6 @@ public record StockDTO(
         String symbol,
         String name,
         StockStatus status,
-        boolean tradable,
-
-        String logoUrl
-
+        boolean tradable
 ) {
-    public StockDTO withLogoUrl(String logoUrl) {
-        return new StockDTO(id, stockClass, exchange, symbol, name, status, tradable, logoUrl);
-    }
 }

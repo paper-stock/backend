@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.maropce.paperstock.candle.CandleApi;
 import pl.maropce.paperstock.candle.CandleDTO;
 import pl.maropce.paperstock.candle.Timeframe;
-import pl.maropce.paperstock.logodev.LogoService;
 import pl.maropce.paperstock.marketData.MarketDataApi;
 import pl.maropce.paperstock.marketData.MarketStockSnapshot;
 import pl.maropce.paperstock.marketData.MarketTopMover;
@@ -35,11 +34,10 @@ public class StockService {
     private final MarketDataApi marketDataApi;
     private final StockRepository stockRepository;
     private final StockMapper stockMapper;
-    private final LogoService logoService;
     private final CandleApi candleApi;
     private final MarketClock marketClock;
 
-    public List<StockDTO> search(String query, int logoSize) {
+    public List<StockDTO> search(String query) {
         if (query == null || query.isBlank()) {
             return List.of();
         }
@@ -59,7 +57,6 @@ public class StockService {
                         .reversed())
                 .limit(100)
                 .map(stockMapper::toDTO)
-                .map(dto -> dto.withLogoUrl(logoService.getLogoUrl(dto.symbol(), logoSize)))
                 .toList();
     }
 
@@ -92,7 +89,7 @@ public class StockService {
         return score;
     }
 
-    public List<StockMostActiveDTO> getMostActiveStocks(int top, int logoSize) {
+    public List<StockMostActiveDTO> getMostActiveStocks(int top) {
 
         List<String> symbols = marketDataApi.getMostActiveStocks(top);
 
@@ -127,8 +124,7 @@ public class StockService {
                             stock.getSymbol(),
                             stock.getName(),
                             snapshot.price(),
-                            snapshot.percentageChange(),
-                            logoService.getLogoUrl(stock.getSymbol(), logoSize)
+                            snapshot.percentageChange()
                     );
                 })
                 .filter(Objects::nonNull)
@@ -136,17 +132,17 @@ public class StockService {
     }
 
     @Transactional
-    public MarketMoversDTO getTopMovers(int top, int logoSize) {
+    public MarketMoversDTO getTopMovers(int top) {
         MarketTopMovers marketMovers = marketDataApi.getTopMarketMovers(top);
 
-        List<StockMoverDTO> gainers = getMarketMovers(marketMovers.gainers(), logoSize);
-        List<StockMoverDTO> losers = getMarketMovers(marketMovers.losers(), logoSize);
+        List<StockMoverDTO> gainers = getMarketMovers(marketMovers.gainers());
+        List<StockMoverDTO> losers = getMarketMovers(marketMovers.losers());
 
 
         return new MarketMoversDTO(gainers, losers);
     }
 
-    private List<StockMoverDTO> getMarketMovers(List<MarketTopMover> marketMovers, int logoSize) {
+    private List<StockMoverDTO> getMarketMovers(List<MarketTopMover> marketMovers) {
         List<String> symbols = marketMovers.stream()
                 .map(MarketTopMover::symbol)
                 .toList();
@@ -175,8 +171,7 @@ public class StockService {
                             stock.getName(),
                             mover.price(),
                             mover.percentChange(),
-                            mover.change(),
-                            logoService.getLogoUrl(stock.getSymbol(), logoSize)
+                            mover.change()
                     );
                 })
                 .filter(Objects::nonNull)

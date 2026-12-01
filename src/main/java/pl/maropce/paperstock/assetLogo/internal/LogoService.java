@@ -1,16 +1,15 @@
-package pl.maropce.paperstock.logodev;
+package pl.maropce.paperstock.assetLogo.internal;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import pl.maropce.paperstock.logodev.internal.LogoDevProperties;
 
 @Service
 @RequiredArgsConstructor
-public class LogoService {
+class LogoService {
 
     private final LogoDevProperties properties;
 
-    public String getLogoUrl(String symbol, int size) {
+    String getLogoUrl(String symbol, int size) {
         return properties.host() + "/ticker/"
                 + symbol
                 + "?token="
